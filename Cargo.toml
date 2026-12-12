@@ -3,6 +3,10 @@ name = "batman-studio"
 version = "0.1.0"
 edition = "2021"
 description = "Scene-based vertical video generator (native Rust port of batman_arabic_frames.html)"
+# NOTE(license): placeholder so `cargo deb` can generate the Debian
+# copyright file; the repository has no LICENSE file yet — change it
+# if you prefer a different license.
+license = "MIT"
 
 [dependencies]
 tiny-skia = "0.11"
@@ -36,3 +40,32 @@ test-util = []
 
 [profile.release]
 opt-level = 3
+
+# Debian packaging metadata (cargo-deb).
+# Build:  cargo install cargo-deb && cargo deb --features gui
+# Output: target/debian/batman-studio_0.1.0-1_amd64.deb
+#
+# The package installs:
+#   /usr/bin/batman-studio
+#   /usr/share/batman-studio/assets/fonts/*.ttf   (font_path() resolves these)
+#   /usr/share/applications/batman-studio.desktop
+# `$auto` computes the shared-library Depends (X11/Wayland client libs
+# etc.) from the linked binary; ffmpeg is a runtime dependency, not a
+# linked one, so it is declared explicitly.
+[package.metadata.deb]
+maintainer = "KerrasDev <mokerras888@gmail.com>"
+depends = "$auto, ffmpeg"
+section = "graphics"
+priority = "optional"
+extended-description = """\
+Scene-based vertical (9:16) video generator — native Rust port of the \
+batman_arabic_frames.html renderer, with Arabic subtitle shaping, \
+WAV-envelope lipsync and FFmpeg MP4 export.\
+"""
+assets = [
+    ["target/release/batman-studio", "usr/bin/", "755"],
+    ["assets/fonts/NotoNaskhArabic.ttf", "usr/share/batman-studio/assets/fonts/", "644"],
+    ["assets/fonts/Amiri-Regular.ttf", "usr/share/batman-studio/assets/fonts/", "644"],
+    ["README.md", "usr/share/doc/batman-studio/README", "644"],
+    ["packaging/batman-studio.desktop", "usr/share/applications/", "644"],
+]
