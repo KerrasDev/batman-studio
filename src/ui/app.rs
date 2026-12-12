@@ -44,7 +44,8 @@ const UNDO_LIMIT: usize = 100;
 /// the same tag repeats within this window.
 const UNDO_BURST: Duration = Duration::from_millis(750);
 
-const COL_BG: Color32 = Color32::from_rgb(0x10, 0x15, 0x1d);
+// Theme tokens (Gotham): bg #10151d is only used by the stage fill;
+// panels #161d29, deep #0b0f15, accent #d4875a.
 const COL_PANEL: Color32 = Color32::from_rgb(0x16, 0x1d, 0x29);
 const COL_DEEP: Color32 = Color32::from_rgb(0x0b, 0x0f, 0x15);
 const COL_ACCENT: Color32 = Color32::from_rgb(0xd4, 0x87, 0x5a);
@@ -647,7 +648,7 @@ impl StudioApp {
     }
 
     fn stage(&mut self, ui: &mut Ui) {
-        CentralPanelFill(ui, COL_DEEP, |ui| {
+        central_panel_fill(ui, COL_DEEP, |ui| {
             // 9:16 stage, aspect-fit inside the panel (live preview).
             let avail = ui.available_size();
             let (w, h) = if avail.x / avail.y > 720.0 / 1280.0 {
@@ -992,7 +993,6 @@ impl StudioApp {
         let (tx, rx) = channel();
         let project = self.project.clone();
         let font = self.font.clone();
-        let speech = self.speech.clone();
         let audio = self.audio_path.clone();
         let envelope = match &self.speech {
             SpeechSource::Envelope { env, sample_rate_hz } => {
@@ -1169,7 +1169,7 @@ impl StudioApp {
 
 /// CentralPanel with a custom fill color (the 0.38 CentralPanel has no
 /// `.fill()`; the fill comes from its Frame).
-fn CentralPanelFill(
+fn central_panel_fill(
     ui: &mut Ui,
     fill: Color32,
     add: impl FnOnce(&mut Ui),
