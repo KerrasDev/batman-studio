@@ -1,0 +1,31 @@
+[package]
+name = "batman-studio"
+version = "0.1.0"
+edition = "2021"
+description = "Scene-based vertical video generator (native Rust port of batman_arabic_frames.html)"
+
+[dependencies]
+tiny-skia = "0.11"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rustybuzz = "0.7"
+ttf-parser = "=0.18.1"
+ab_glyph = "0.2"
+image = { version = "0.25", default-features = false, features = ["png"] }
+svgtypes = "0.16.2"
+symphonia = { version = "0.5", default-features = false, features = ["wav", "pcm"] }
+which = "8.0.7"
+eframe = { version = "0.38.0", optional = true }
+egui = { version = "0.38.0", optional = true }
+# Native file dialogs. The xdg-portal backend avoids the gtk3 build
+# dependency (the sandbox has no gtk dev libs) and works on all
+# desktop environments that run the freedesktop portal service.
+rfd = { version = "0.15", optional = true, default-features = false, features = ["xdg-portal", "async-std"] }
+
+[features]
+default = []
+# GUI shell (P0+). Off by default so headless/CI builds skip wgpu.
+gui = ["dep:eframe", "dep:egui", "dep:rfd"]
+
+[profile.release]
+opt-level = 3

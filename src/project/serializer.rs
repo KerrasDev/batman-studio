@@ -1,0 +1,140 @@
+//! Project deserialization / import / save with schema versioning.
+//!
+//! The importer accepts the original HTML's JSON script-editor format
+//! (`{title, audioFile, totalTime, scenes:[...]}`) and converts it into
+//! schema v1, recomputing the display-only `time` strings from durations
+//! instead of trusting them (assessment §3.2).
+
+use super::model::*;
+use serde::Deserialize;
+use std::path::Path;
+
+/// Legacy format written by the original JSON script editor textarea.
+#[derive(Debug, Deserialize)]
+pub struct LegacyScript {
+    pub title: String,
+    #[serde(default)]
+    pub audioFile: String,
+    #[serde(default)]
+    pub totalTime: String,
+    pub scenes: Vec<LegacyScene>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct LegacyScene {
+    pub id: String,
+    #[serde(default)]
+    pub time: String,
+    pub duration: f64,
+    pub text: String,
+    pub emotion: String,
+    pub camera: String,
+    pub gesture: String,
+    pub darkness: f32,
+    #[serde(default)]
+    pub card: String,
+    #[serde(default)]
+    pub highlight: Vec<String>,
+}
+
+/// Accepts either schema-v1 `Project` JSON or a legacy script JSON.
+pub fn load_project_json(json: &str) -> Result<Project, String> {
+    let v: serde_json::Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
+    if v.get("scenes").is_some() && v.get("schema_version").is_none() {
+        let legacy: LegacyScript = serde_json::from_value(v).map_err(|e| e.to_string())?;
+        Ok(legacy_to_project(legacy))
+    } else {
+        let p: Project = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        if p.schema_version != 1 {
+            return Err(format!("unsupported schema_version {}", p.schema_version));
+        }
+        Ok(p)
+    }
+}
+
+fn legacy_to_project(l: LegacyScript) -> Project {
+    Project {
+        schema_version: 1,
+        meta: ProjectMeta { title: l.title, created: String::new(), app: "batman-studio".into() },
+        video: VideoConfig { width: 720, height: 1280, fps: 30 },
+        audio: if l.audioFile.is_empty() { None } else { Some(AudioRef { file: l.audioFile, analyzed: false }) },
+        background: BackgroundConfig { mode: "procedural".into(), asset: None, darkness: 0.35, rain: true, desk: false },
+        scenes: l.scenes.into_iter().map(|s| Scene {
+            id: s.id, duration: s.duration, text: s.text, emotion: s.emotion,
+            camera: s.camera, gesture: s.gesture, darkness: s.darkness,
+            card: s.card, highlight: s.highlight,
+        }).collect(),
+    }
+}
+
+pub fn save_project_json(project: &Project, path: &Path) -> Result<(), String> {
+    let json = serde_json::to_string_pretty(project).map_err(|e| e.to_string())?;
+    std::fs::write(path, json).map_err(|e| e.to_string())
+}
+
+/// Load a project from a file, with error messages naming the file.
+pub fn open_project(path: &Path) -> Result<Project, String> {
+    let json = std::fs::read_to_string(path)
+        .map_err(|e| format!("cannot read project file {}: {}", path.display(), e))?;
+    load_project_json(&json)
+}
+
+/// Recompute the legacy display-only "MM:SS - MM:SS" strings from durations.
+/// Used by the importer so old files never carry stale time labels forward.
+pub fn scene_time_label(scenes: &[Scene], index: usize) -> String {
+    let start: f64 = scenes[..index].iter().map(|s| s.duration).sum();
+    let end = start + scenes[index].duration;
+    let f = |t: f64| {
+        let m = (t / 60.0).floor() as i64;
+        let sec = (t % 60.0).floor() as i64;
+        format!("{:02}:{:02}", m, sec)
+    };
+    format!("{} - {}", f(start), f(end))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn legacy_import_recomputes_time_labels() {
+        // A legacy file whose time strings have drifted from the durations.
+        let json = r#"{"title":"تذكير من غوثام","scenes":[
+            {"id":"a","time":"00:00 - 00:99","duration":5.0,"text":"x","emotion":"sad",
+             "camera":"wide","gesture":"low","darkness":0.5},
+            {"id":"b","time":"00:99 - 00:99","duration":3.0,"text":"y","emotion":"calm",
+             "camera":"hold","gesture":"hold","darkness":0.9}]}"#;
+        let p = load_project_json(json).unwrap();
+        assert_eq!(p.schema_version, 1);
+        assert_eq!(p.scenes.len(), 2);
+        assert_eq!(scene_time_label(&p.scenes, 0), "00:00 - 00:05");
+        assert_eq!(scene_time_label(&p.scenes, 1), "00:05 - 00:08");
+    }
+
+    #[test]
+    fn roundtrip_schema_v1() {
+        let p = default_project();
+        let json = serde_json::to_string(&p).unwrap();
+        let back = load_project_json(&json).unwrap();
+        assert_eq!(back.scenes.len(), 14);
+        assert_eq!(back.video.fps, 30);
+    }
+
+    #[test]
+    fn unknown_emotion_falls_back_with_warning_path() {
+        // The renderer consults emotion_or_default; here we verify the lookup
+        // contract: unknown -> None, default fn -> serious.
+        assert!(emotion_by_name("nope").is_none());
+        assert_eq!(emotion_or_default("nope").curve, -0.35); // serious
+        assert_eq!(gesture_or_default("nope").hy, 268.0); // hold
+    }
+
+    #[test]
+    fn default_script_timing_totals_107() {
+        let p = default_project();
+        let total: f64 = p.scenes.iter().map(|s| s.duration).sum();
+        assert!((total - 107.0).abs() < 1e-9);
+        assert_eq!(p.scenes[0].id, "01_tired");
+        assert_eq!(p.scenes[13].id, "14_good_night");
+    }
+}
