@@ -17,9 +17,14 @@ pub struct EyeState {
 
 #[derive(Debug, Clone)]
 pub struct FrameState {
+    /// Index of the scene active at t; kept for the timeline UI and
+    /// future scene-boundary reporting.
+    #[allow(dead_code)]
     pub scene_index: usize,
     pub scene: Scene,
     pub local_t: f64,
+    /// Total timeline duration; kept for progress reporting.
+    #[allow(dead_code)]
     pub total_duration: f64,
     pub darkness: f32,
     pub card: String,

@@ -18,6 +18,8 @@ use std::process::{Command, Stdio};
 
 pub struct ExportStats {
     pub frames_written: u64,
+    /// Total planned frames; kept for future progress UIs.
+    #[allow(dead_code)]
     pub total_frames: u64,
     pub duration_secs: f64,
     pub output_path: String,
@@ -93,7 +95,6 @@ pub fn export_video(
 
     let mut pixmap = tiny_skia::Pixmap::new(project.video.width, project.video.height)
         .ok_or_else(|| "cannot create pixmap".to_string())?;
-    let bytes_per_frame = (project.video.width * project.video.height * 4) as usize;
 
     let mut written = 0u64;
     let mut last_reported = 0u64;

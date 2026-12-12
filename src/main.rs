@@ -28,9 +28,14 @@ fn font_path() -> PathBuf {
     let mut candidates = vec![
         cwd.join("assets/fonts/NotoNaskhArabic.ttf"),
         cwd.join("batman-studio/assets/fonts/NotoNaskhArabic.ttf"),
+        // System install (.deb): fonts under /usr/share/batman-studio
+        // (see packaging/), resolved absolutely and relative to the
+        // binary so /usr/local installs work too.
+        PathBuf::from("/usr/share/batman-studio/assets/fonts/NotoNaskhArabic.ttf"),
     ];
     if let Some(e) = exe.as_ref().and_then(|p| p.parent()) {
         candidates.push(e.join("../assets/fonts/NotoNaskhArabic.ttf"));
+        candidates.push(e.join("../share/batman-studio/assets/fonts/NotoNaskhArabic.ttf"));
     }
     for c in &candidates {
         if c.exists() { return c.clone(); }

@@ -10,12 +10,20 @@ use serde::Deserialize;
 use std::path::Path;
 
 /// Legacy format written by the original JSON script editor textarea.
+/// The camelCase field names (`audioFile`, `totalTime`) MUST stay as
+/// they are — they mirror the original JSON schema verbatim; renaming
+/// them would silently drop those keys when importing legacy files.
+#[allow(non_snake_case)]
 #[derive(Debug, Deserialize)]
 pub struct LegacyScript {
     pub title: String,
+    /// Display-only in the legacy format; durations are authoritative.
     #[serde(default)]
+    #[allow(dead_code)]
     pub audioFile: String,
+    /// Display-only; never parsed (assessment §3.2).
     #[serde(default)]
+    #[allow(dead_code)]
     pub totalTime: String,
     pub scenes: Vec<LegacyScene>,
 }
@@ -23,7 +31,9 @@ pub struct LegacyScript {
 #[derive(Debug, Deserialize)]
 pub struct LegacyScene {
     pub id: String,
+    /// Display-only in the legacy format; recomputed on import.
     #[serde(default)]
+    #[allow(dead_code)]
     pub time: String,
     pub duration: f64,
     pub text: String,
@@ -80,7 +90,9 @@ pub fn open_project(path: &Path) -> Result<Project, String> {
 }
 
 /// Recompute the legacy display-only "MM:SS - MM:SS" strings from durations.
-/// Used by the importer so old files never carry stale time labels forward.
+/// Used by the importer so old files never carry stale time labels forward
+/// (currently exercised by the unit tests; reserved for the timeline UI).
+#[allow(dead_code)]
 pub fn scene_time_label(scenes: &[Scene], index: usize) -> String {
     let start: f64 = scenes[..index].iter().map(|s| s.duration).sum();
     let end = start + scenes[index].duration;
@@ -109,6 +121,26 @@ mod tests {
         assert_eq!(p.scenes.len(), 2);
         assert_eq!(scene_time_label(&p.scenes, 0), "00:00 - 00:05");
         assert_eq!(scene_time_label(&p.scenes, 1), "00:05 - 00:08");
+    }
+
+    #[test]
+    fn legacy_camel_case_fields_are_imported() {
+        // The legacy schema keeps camelCase keys (audioFile/totalTime);
+        // renaming these struct fields would silently drop them.
+        let json = r#"{"title":"t","audioFile":"voice.wav","totalTime":"00:08","scenes":[
+            {"id":"a","time":"00:00 - 00:05","duration":5.0,"text":"x","emotion":"sad",
+             "camera":"wide","gesture":"low","darkness":0.5}]}"#;
+        let p = load_project_json(json).unwrap();
+        let audio = p.audio.as_ref().expect("legacy audioFile must map to project.audio");
+        assert_eq!(audio.file, "voice.wav");
+        assert!(!audio.analyzed);
+        assert_eq!(p.meta.title, "t");
+    }
+
+    #[test]
+    fn unsupported_schema_version_is_rejected() {
+        let json = r#"{"schema_version":2,"scenes":[]}"#;
+        assert!(load_project_json(json).is_err());
     }
 
     #[test]

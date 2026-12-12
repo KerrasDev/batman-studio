@@ -45,9 +45,14 @@ impl Timeline {
 pub fn clamp(v: f64, a: f64, b: f64) -> f64 {
     if v < a { a } else if v > b { b } else { v }
 }
+/// Port-completeness helper (f32 mirror of clamp); reserved for
+/// renderer call sites planned in S4/S6.
+#[allow(dead_code)]
 pub fn clampf(v: f32, a: f32, b: f32) -> f32 {
     if v < a { a } else if v > b { b } else { v }
 }
+/// Port-completeness helper (f64 mirror of lerpf).
+#[allow(dead_code)]
 pub fn lerp(a: f64, b: f64, t: f64) -> f64 { a + (b - a) * t }
 pub fn lerpf(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
 
@@ -93,5 +98,14 @@ mod tests {
         assert_eq!(tl.frame_to_time(30, 30), 1.0);
         assert!(tl.frame_to_time(99999, 30) < 107.0);
         assert!(tl.frame_to_time(99999, 30) >= 106.0);
+    }
+
+    #[test]
+    fn clamp_and_lerp_helpers() {
+        assert_eq!(clamp(2.0, 0.0, 1.0), 1.0);
+        assert_eq!(clampf(5.0, 0.0, 1.0), 1.0);
+        assert_eq!(clampf(-1.0, 0.0, 1.0), 0.0);
+        assert!((lerp(0.0, 10.0, 0.25) - 2.5).abs() < 1e-12);
+        assert!((lerpf(1.0, 3.0, 0.5) - 2.0).abs() < 1e-6);
     }
 }
