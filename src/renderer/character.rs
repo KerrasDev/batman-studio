@@ -163,6 +163,7 @@ pub fn draw_character(cell: &mut Pixmap, s: &FrameState, font: &FontStore) {
     let body = parse(BODY);
     let body_grad = RadialGradient::new(
         Point::from_xy(141.0, 124.0),
+        0.0,
         Point::from_xy(141.0, 124.0),
         182.0,
         vec![
@@ -289,6 +290,7 @@ fn draw_hands(cell: &mut Pixmap, g: Gesture, breath_y: f32) {
         let cy = g.hy;
         let grad = RadialGradient::new(
             Point::from_xy(cx - 8.8, cy - 11.8),
+            0.0,
             Point::from_xy(cx - 8.8, cy - 11.8),
             29.4,
             vec![

@@ -46,6 +46,14 @@ pub struct RenderContext<'a> {
     pub title: String,
     pub raindrops: Vec<(f32, f32, f32, f32)>,
     pub safe_guide: bool,
+    /// SVG scene overrides keyed by `Scene.id` (Phase S1 of
+    /// docs/SVG_EDITING_PLAN.md). A registered scene renders its SVG
+    /// into the background slot instead of the procedural Gotham
+    /// background (which also skips the legacy title text — the SVG
+    /// owns that layer). Character, subtitles and vignette are
+    /// unchanged. Empty map = pure legacy rendering, so existing
+    /// projects are unaffected.
+    pub svg_scenes: std::collections::HashMap<String, std::sync::Arc<crate::svgscene::SvgScene>>,
 }
 
 impl<'a> RenderContext<'a> {
@@ -56,6 +64,7 @@ impl<'a> RenderContext<'a> {
             title: project.meta.title.clone(),
             raindrops: raindrops(),
             safe_guide: false,
+            svg_scenes: std::collections::HashMap::new(),
         }
     }
 }
@@ -73,7 +82,11 @@ pub fn render_frame(
     let w = pixmap.width() as f32;
     let h = pixmap.height() as f32;
 
-    background::draw_background(pixmap, ctx, t, font, w, h);
+    // Background slot: SVG scene override (S1) or procedural Gotham.
+    match ctx.svg_scenes.get(&state.scene.id) {
+        Some(svg) => svg.render(pixmap, None),
+        None => background::draw_background(pixmap, ctx, t, font, w, h),
+    }
 
     // Camera (lines 856-859): drift-down intentionally has no dedicated
     // case in the original — preserved as default scale 1.48.

@@ -69,6 +69,7 @@ pub fn draw_background(
     let beam_x = 520.0 + (t * 0.5).sin() as f32 * 45.0;
     let beam = RadialGradient::new(
         Point::from_xy(beam_x, 240.0),
+        0.0,
         Point::from_xy(beam_x, 240.0),
         260.0,
         vec![

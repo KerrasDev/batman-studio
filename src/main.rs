@@ -9,6 +9,7 @@ mod audio;
 mod export;
 mod project;
 mod renderer;
+mod svgscene;
 mod timeline;
 #[cfg(feature = "gui")]
 mod ui;
