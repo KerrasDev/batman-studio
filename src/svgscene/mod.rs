@@ -15,18 +15,22 @@
 //! - S1: whole-SVG compositing into the `background` slot of
 //!   `render_frame()` when a scene has an SVG override;
 //! - S2: `render_timed` — per-layer `data-animate`/`data-in`/`data-out`
-//!   evaluation (see `anim`) composited layer by layer;
+//!   evaluation (see `animate`) composited layer by layer;
+//! - S3: project integration — `loader` builds the scene registry from
+//!   the project's `svgScene` fields, `watch` polls those files so the
+//!   GUI reloads them live; validation errors surface per scene;
 //! - character, subtitles and vignette stay legacy-rendered.
 
 // The svgscene public API is ahead of its consumers by design: main.rs
-// wires it in S4 (CLI `svg check`/`svg render`), S2 evaluates the
-// animation metadata, S3 the project field. Same forward-reservation
+// wires the CLI `svg check`/`svg render` in S4. Same forward-reservation
 // policy as the other staged modules.
 #![allow(dead_code)]
 
 pub mod animate;
+pub mod loader;
 pub mod template;
 pub mod validate;
+pub mod watch;
 
 use std::path::Path;
 use tiny_skia::{Pixmap, Transform};
@@ -472,7 +476,7 @@ mod tests {
             let mut pm = Pixmap::new(720, 1280).unwrap();
             scene.render_timed(&mut pm, t, 0.0, 5.0);
             let px = pm.pixel(360, y).unwrap();
-            (px.green() > 100 && px.blue() > 100 && px.red() < 100)
+            px.green() > 100 && px.blue() > 100 && px.red() < 100
         };
         // t=0: dy = SLIDE_UP_PX -> band occupies 1080..1180.
         assert!(!at(0.0, 1000), "band must start 80px lower");
