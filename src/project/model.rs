@@ -7,7 +7,13 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::frames::{EditorMode, Frame};
+
 /// Top-level project schema (schema_version 1).
+///
+/// Frame-mode fields (`editorMode`, `frames`) are additive and optional
+/// (Phase P1 of docs/LAYER_EDITOR_UPGRADE_PLAN.md): every pre-existing
+/// project file parses unchanged and re-serializes without the new keys.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Project {
     pub schema_version: u32,
@@ -15,8 +21,28 @@ pub struct Project {
     pub video: VideoConfig,
     #[serde(default)]
     pub audio: Option<AudioRef>,
+    #[serde(default = "default_background")]
     pub background: BackgroundConfig,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scenes: Vec<Scene>,
+    /// `timeline` (default, omitted on disk) or `frames`.
+    #[serde(default, rename = "editorMode", skip_serializing_if = "EditorMode::is_timeline")]
+    pub editor_mode: EditorMode,
+    /// Frame metadata for frame-mode projects. project.json keeps only
+    /// id/duration; the layer entries live in `frames/<id>/frame.json`
+    /// (written by `frames_store`, stripped here on save).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub frames: Vec<Frame>,
+}
+
+pub(crate) fn default_background() -> BackgroundConfig {
+    BackgroundConfig {
+        mode: "procedural".into(),
+        asset: None,
+        darkness: 0.35,
+        rain: true,
+        desk: false,
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -246,6 +272,8 @@ pub fn default_project() -> Project {
             desk: false,
         },
         scenes,
+        editor_mode: EditorMode::Timeline,
+        frames: Vec::new(),
     }
 }
 

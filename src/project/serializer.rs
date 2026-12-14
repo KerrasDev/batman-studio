@@ -74,12 +74,41 @@ fn legacy_to_project(l: LegacyScript) -> Project {
             camera: s.camera, gesture: s.gesture, darkness: s.darkness,
             card: s.card, highlight: s.highlight, svg_scene: None,
         }).collect(),
+        editor_mode: super::frames::EditorMode::Timeline,
+        frames: Vec::new(),
     }
 }
 
 pub fn save_project_json(project: &Project, path: &Path) -> Result<(), String> {
-    let json = serde_json::to_string_pretty(project).map_err(|e| e.to_string())?;
+    // Frame-mode projects: project.json carries only frame metadata
+    // (id/duration); layer entries live in frames/<id>/frame.json, so
+    // they are stripped here to keep the two documents from drifting.
+    let mut value = serde_json::to_value(project).map_err(|e| e.to_string())?;
+    if let Some(frames) = value.get_mut("frames").and_then(|f| f.as_array_mut()) {
+        for frame in frames {
+            if let Some(obj) = frame.as_object_mut() {
+                obj.remove("layers");
+            }
+        }
+    }
+    let json = serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?;
     std::fs::write(path, json).map_err(|e| e.to_string())
+}
+
+/// A fresh frame-mode project (Phase P1): schema v1 with
+/// `editorMode: "frames"`, empty scenes and the given frame metadata.
+/// Canvas defaults stay 720x1280@30 so the export pipeline is intact.
+pub fn frame_mode_project(title: &str, frames: Vec<super::frames::Frame>) -> Project {
+    Project {
+        schema_version: 1,
+        meta: ProjectMeta { title: title.to_string(), created: String::new(), app: "batman-studio".into() },
+        video: VideoConfig { width: 720, height: 1280, fps: 30 },
+        audio: None,
+        background: default_background(),
+        scenes: Vec::new(),
+        editor_mode: super::frames::EditorMode::Frames,
+        frames,
+    }
 }
 
 /// Load a project from a file, with error messages naming the file.
