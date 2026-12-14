@@ -44,6 +44,13 @@ pub struct FrameState {
 /// u*u*(3-2u) — the original's smoothstep (line 661).
 pub fn smoothstep(u: f64) -> f64 { u * u * (3.0 - 2.0 * u) }
 
+/// Blink cadence from the original (line 668): eyes shut for the last
+/// 0.14 s of every 4 s wave. SVG `blink` layers (svgscene Phase S2)
+/// reuse these constants so effect layers stay in sync with the
+/// character's blink wave.
+pub const BLINK_PERIOD: f64 = 4.0;
+pub const BLINK_CLOSED_AT: f64 = 3.86;
+
 fn spans_at(tl: &Timeline, t: f64) -> (usize, &SceneSpan, &SceneSpan) {
     let spans = &tl.spans;
     // Original: idx = max(0, findIndex(t in [start,end)); last scene if t >= total
@@ -66,7 +73,7 @@ pub fn evaluate(t: f64, tl: &Timeline, speech: &SpeechSource) -> FrameState {
     let g0 = gesture_or_default(&cur.scene.gesture);
     let g1 = gesture_or_default(&next.scene.gesture);
 
-    let blink_wave: f32 = if (t % 4.0) > 3.86 { 0.03 } else { 1.0 };
+    let blink_wave: f32 = if (t % BLINK_PERIOD) > BLINK_CLOSED_AT { 0.03 } else { 1.0 };
     let card = if u < 0.5 { cur.scene.card.clone() } else { next.scene.card.clone() };
 
     FrameState {

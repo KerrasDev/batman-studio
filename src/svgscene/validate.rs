@@ -24,6 +24,9 @@ pub const KNOWN_ANIMATIONS: [&str; 6] = ["none", "fade", "slide-up", "flash", "b
 /// 5. `data-animate` values are known (S2 set).
 /// 6. `data-in` / `data-out` are non-negative numbers.
 /// 7. No `{{...}}` placeholders survived substitution.
+/// 8. Every top-level element is a `<g data-layer=...>` (or `<defs>`) —
+///    Phase S2 composites layer by layer, so the parsed metadata must
+///    map 1:1 onto the usvg tree children.
 pub fn validate(src: &str) -> Result<(), SvgError> {
     let doc = match roxmltree::Document::parse(src) {
         Ok(d) => d,
@@ -55,6 +58,16 @@ pub fn validate(src: &str) -> Result<(), SvgError> {
         if tag == "text" || tag == "textPath" || tag == "tspan" {
             errors.push(format!(
                 "<{}> is not allowed in scene SVGs (Arabic text must go through the shaped subtitle pipeline)",
+                tag
+            ));
+        }
+    }
+
+    for node in doc.root_element().children().filter(|n| n.is_element()) {
+        let tag = node.tag_name().name();
+        if tag != "g" && tag != "defs" {
+            errors.push(format!(
+                "top-level <{}> is not allowed: every top-level element must be a <g data-layer=...> (defs is fine)",
                 tag
             ));
         }
@@ -194,6 +207,21 @@ mod tests {
     #[test]
     fn malformed_xml_is_rejected() {
         assert!(validate("<svg><unclosed>").is_err());
+    }
+
+    #[test]
+    fn top_level_non_group_is_rejected() {
+        // Phase S2 composites per top-level <g>; loose content at the
+        // root would break the metadata-to-tree 1:1 mapping.
+        let src = r##"<svg xmlns="x" viewBox="0 0 720 1280"><rect width="10"/></svg>"##;
+        let e = validate(src).unwrap_err().to_string();
+        assert!(e.contains("top-level <rect>"), "got: {}", e);
+        // defs is explicitly allowed (scene01 uses gradient defs).
+        let ok = r##"<svg xmlns="x" viewBox="0 0 720 1280">
+            <defs><linearGradient id="g"/></defs>
+            <g data-layer="background"><rect width="720" height="1280"/></g>
+        </svg>"##;
+        assert_eq!(validate(ok), Ok(()));
     }
 
     #[test]
