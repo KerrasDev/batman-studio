@@ -31,6 +31,9 @@ rfd = { version = "0.15", optional = true, default-features = false, features = 
 resvg = "0.51.0"
 usvg = "0.51.0"
 roxmltree = "0.21.3"
+# Phase S3: element line numbers for the GUI error panel (roxmltree
+# has no node-position API; xmlparser tokens carry row:col).
+xmlparser = "0.13.6"
 
 [dev-dependencies]
 # Only used by tests, to skip the ffmpeg-dependent export smoke tests

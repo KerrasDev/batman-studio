@@ -81,6 +81,13 @@ pub struct Scene {
     pub card: String,
     #[serde(default)]
     pub highlight: Vec<String>,
+    /// Optional SVG scene source (Phase S3 of docs/SVG_EDITING_PLAN.md),
+    /// path relative to the project root, e.g. "assets/scenes/scene01.svg".
+    /// The JSON key stays camelCase (`svgScene`) like the legacy
+    /// `audioFile`; legacy imports never carry it (defaults to None and
+    /// is skipped on save, so old project files round-trip unchanged).
+    #[serde(default, rename = "svgScene", skip_serializing_if = "Option::is_none")]
+    pub svg_scene: Option<String>,
 }
 
 /// Per-eye parameters of an emotion preset (identical structure to the
@@ -207,20 +214,20 @@ fn gestures() -> &'static Vec<(&'static str, Gesture)> {
 /// the original scene data; nothing was invented.
 pub fn default_project() -> Project {
     let scenes = vec![
-        Scene { id: "01_tired".into(), duration: 5.0, text: "أعلم أنك متعب...".into(), emotion: "sad".into(), camera: "slow-zoom-in".into(), gesture: "low".into(), darkness: 0.65, card: "أعلم...".into(), highlight: vec!["متعب".into()] },
-        Scene { id: "02_world_against".into(), duration: 9.0, text: "أعلم أن هناك أياماً تشعر فيها وكأن العالم كله يقف ضدك، وأن لا أحد يفهم ما تمر به.".into(), emotion: "thoughtful".into(), camera: "close-up".into(), gesture: "tilt".into(), darkness: 0.35, card: "لست وحدك".into(), highlight: vec!["العالم".into(), "ضدك".into(), "يفهم".into()] },
-        Scene { id: "03_listen".into(), duration: 5.0, text: "لكن استمع إليّ جيداً...".into(), emotion: "serious".into(), camera: "close-up".into(), gesture: "hold".into(), darkness: 0.18, card: "استمع جيداً".into(), highlight: vec!["استمع".into(), "جيداً".into()] },
-        Scene { id: "04_true_strength".into(), duration: 7.0, text: "القوة الحقيقية لا تعني أنك لا تسقط أبداً.".into(), emotion: "determined".into(), camera: "push-in".into(), gesture: "hold".into(), darkness: 0.10, card: "القوة الحقيقية".into(), highlight: vec!["القوة".into(), "الحقيقية".into(), "تسقط".into()] },
-        Scene { id: "05_rise_again".into(), duration: 10.0, text: "بل تعني أنك تنهض في كل مرة تسقط فيها، حتى عندما لا يراك أحد، وحتى عندما لا يصفق لك أحد.".into(), emotion: "encouraging".into(), camera: "wide".into(), gesture: "raise".into(), darkness: 0.05, card: "انهض دائماً".into(), highlight: vec!["تنهض".into(), "يراك".into(), "يصفق".into()] },
-        Scene { id: "06_past_and_fear".into(), duration: 8.0, text: "لا تدع ماضيك يحدد مستقبلك. ولا تسمح للخوف بأن يتخذ قراراتك نيابة عنك.".into(), emotion: "angry".into(), camera: "close-up".into(), gesture: "raise".into(), darkness: 0.08, card: "تحدَّ الخوف".into(), highlight: vec!["ماضيك".into(), "مستقبلك".into(), "للخوف".into()] },
-        Scene { id: "07_choose_way".into(), duration: 10.0, text: "قد لا تستطيع تغيير كل ما يحدث حولك، لكنك تستطيع دائماً اختيار الطريقة التي ستواجه بها ما يحدث.".into(), emotion: "serious".into(), camera: "wide".into(), gesture: "hold".into(), darkness: 0.12, card: "اختر طريقك".into(), highlight: vec!["تستطيع".into(), "اختيار".into(), "ستواجه".into()] },
-        Scene { id: "08_courage".into(), duration: 8.0, text: "تذكّر... الشجاعة ليست غياب الخوف، بل أن تفعل ما يجب عليك فعله رغم وجوده.".into(), emotion: "determined".into(), camera: "push-in".into(), gesture: "raise".into(), darkness: 0.08, card: "الشجاعة".into(), highlight: vec!["تذكّر".into(), "الشجاعة".into(), "الخوف".into()] },
-        Scene { id: "09_lonely_nights".into(), duration: 10.0, text: "في بعض الليالي، ستكون وحيداً. ستشك في نفسك، وستتساءل إن كان كل هذا العناء يستحق.".into(), emotion: "sad".into(), camera: "drift-down".into(), gesture: "low".into(), darkness: 0.40, card: "في الظلام".into(), highlight: vec!["وحيداً".into(), "ستشك".into(), "يستحق".into()] },
-        Scene { id: "10_never_stop".into(), duration: 10.0, text: "لكن لا تتوقف. لأن ما يحدد شخصيتك ليس عدد المرات التي انتصرت فيها، بل عدد المرات التي رفضت فيها الاستسلام.".into(), emotion: "angry".into(), camera: "close-up".into(), gesture: "high".into(), darkness: 0.04, card: "لا تستسلم".into(), highlight: vec!["تتوقف".into(), "شخصيتك".into(), "الاستسلام".into()] },
-        Scene { id: "11_protect_dreams".into(), duration: 10.0, text: "انهض. واجه مخاوفك. احمِ أحلامك. ولا تسمح للظلام الذي حولك أن يطفئ النور الذي بداخلك.".into(), emotion: "determined".into(), camera: "push-in".into(), gesture: "high".into(), darkness: 0.02, card: "احمِ أحلامك".into(), highlight: vec!["انهض".into(), "مخاوفك".into(), "أحلامك".into(), "النور".into()] },
-        Scene { id: "12_keep_fighting".into(), duration: 8.0, text: "تذكّر دائماً... حتى في أحلك الليالي، هناك دائماً سبب يجعلك تواصل القتال.".into(), emotion: "encouraging".into(), camera: "slow-zoom-in".into(), gesture: "raise".into(), darkness: 0.16, card: "واصل القتال".into(), highlight: vec!["تذكّر".into(), "سبب".into(), "القتال".into()] },
-        Scene { id: "13_stay_strong".into(), duration: 4.0, text: "كن قوياً... وابقَ يقظاً.".into(), emotion: "calm".into(), camera: "hold".into(), gesture: "hold".into(), darkness: 0.45, card: "ابقَ يقظاً".into(), highlight: vec!["قوياً".into(), "يقظاً".into()] },
-        Scene { id: "14_good_night".into(), duration: 3.0, text: "تصبح على خير.".into(), emotion: "calm".into(), camera: "pull-out".into(), gesture: "low".into(), darkness: 0.86, card: "تصبح على خير".into(), highlight: vec!["على".into(), "خير".into()] },
+        Scene { id: "01_tired".into(), duration: 5.0, text: "أعلم أنك متعب...".into(), emotion: "sad".into(), camera: "slow-zoom-in".into(), gesture: "low".into(), darkness: 0.65, card: "أعلم...".into(), highlight: vec!["متعب".into()], svg_scene: None },
+        Scene { id: "02_world_against".into(), duration: 9.0, text: "أعلم أن هناك أياماً تشعر فيها وكأن العالم كله يقف ضدك، وأن لا أحد يفهم ما تمر به.".into(), emotion: "thoughtful".into(), camera: "close-up".into(), gesture: "tilt".into(), darkness: 0.35, card: "لست وحدك".into(), highlight: vec!["العالم".into(), "ضدك".into(), "يفهم".into()], svg_scene: None },
+        Scene { id: "03_listen".into(), duration: 5.0, text: "لكن استمع إليّ جيداً...".into(), emotion: "serious".into(), camera: "close-up".into(), gesture: "hold".into(), darkness: 0.18, card: "استمع جيداً".into(), highlight: vec!["استمع".into(), "جيداً".into()], svg_scene: None },
+        Scene { id: "04_true_strength".into(), duration: 7.0, text: "القوة الحقيقية لا تعني أنك لا تسقط أبداً.".into(), emotion: "determined".into(), camera: "push-in".into(), gesture: "hold".into(), darkness: 0.10, card: "القوة الحقيقية".into(), highlight: vec!["القوة".into(), "الحقيقية".into(), "تسقط".into()], svg_scene: None },
+        Scene { id: "05_rise_again".into(), duration: 10.0, text: "بل تعني أنك تنهض في كل مرة تسقط فيها، حتى عندما لا يراك أحد، وحتى عندما لا يصفق لك أحد.".into(), emotion: "encouraging".into(), camera: "wide".into(), gesture: "raise".into(), darkness: 0.05, card: "انهض دائماً".into(), highlight: vec!["تنهض".into(), "يراك".into(), "يصفق".into()], svg_scene: None },
+        Scene { id: "06_past_and_fear".into(), duration: 8.0, text: "لا تدع ماضيك يحدد مستقبلك. ولا تسمح للخوف بأن يتخذ قراراتك نيابة عنك.".into(), emotion: "angry".into(), camera: "close-up".into(), gesture: "raise".into(), darkness: 0.08, card: "تحدَّ الخوف".into(), highlight: vec!["ماضيك".into(), "مستقبلك".into(), "للخوف".into()], svg_scene: None },
+        Scene { id: "07_choose_way".into(), duration: 10.0, text: "قد لا تستطيع تغيير كل ما يحدث حولك، لكنك تستطيع دائماً اختيار الطريقة التي ستواجه بها ما يحدث.".into(), emotion: "serious".into(), camera: "wide".into(), gesture: "hold".into(), darkness: 0.12, card: "اختر طريقك".into(), highlight: vec!["تستطيع".into(), "اختيار".into(), "ستواجه".into()], svg_scene: None },
+        Scene { id: "08_courage".into(), duration: 8.0, text: "تذكّر... الشجاعة ليست غياب الخوف، بل أن تفعل ما يجب عليك فعله رغم وجوده.".into(), emotion: "determined".into(), camera: "push-in".into(), gesture: "raise".into(), darkness: 0.08, card: "الشجاعة".into(), highlight: vec!["تذكّر".into(), "الشجاعة".into(), "الخوف".into()], svg_scene: None },
+        Scene { id: "09_lonely_nights".into(), duration: 10.0, text: "في بعض الليالي، ستكون وحيداً. ستشك في نفسك، وستتساءل إن كان كل هذا العناء يستحق.".into(), emotion: "sad".into(), camera: "drift-down".into(), gesture: "low".into(), darkness: 0.40, card: "في الظلام".into(), highlight: vec!["وحيداً".into(), "ستشك".into(), "يستحق".into()], svg_scene: None },
+        Scene { id: "10_never_stop".into(), duration: 10.0, text: "لكن لا تتوقف. لأن ما يحدد شخصيتك ليس عدد المرات التي انتصرت فيها، بل عدد المرات التي رفضت فيها الاستسلام.".into(), emotion: "angry".into(), camera: "close-up".into(), gesture: "high".into(), darkness: 0.04, card: "لا تستسلم".into(), highlight: vec!["تتوقف".into(), "شخصيتك".into(), "الاستسلام".into()], svg_scene: None },
+        Scene { id: "11_protect_dreams".into(), duration: 10.0, text: "انهض. واجه مخاوفك. احمِ أحلامك. ولا تسمح للظلام الذي حولك أن يطفئ النور الذي بداخلك.".into(), emotion: "determined".into(), camera: "push-in".into(), gesture: "high".into(), darkness: 0.02, card: "احمِ أحلامك".into(), highlight: vec!["انهض".into(), "مخاوفك".into(), "أحلامك".into(), "النور".into()], svg_scene: None },
+        Scene { id: "12_keep_fighting".into(), duration: 8.0, text: "تذكّر دائماً... حتى في أحلك الليالي، هناك دائماً سبب يجعلك تواصل القتال.".into(), emotion: "encouraging".into(), camera: "slow-zoom-in".into(), gesture: "raise".into(), darkness: 0.16, card: "واصل القتال".into(), highlight: vec!["تذكّر".into(), "سبب".into(), "القتال".into()], svg_scene: None },
+        Scene { id: "13_stay_strong".into(), duration: 4.0, text: "كن قوياً... وابقَ يقظاً.".into(), emotion: "calm".into(), camera: "hold".into(), gesture: "hold".into(), darkness: 0.45, card: "ابقَ يقظاً".into(), highlight: vec!["قوياً".into(), "يقظاً".into()], svg_scene: None },
+        Scene { id: "14_good_night".into(), duration: 3.0, text: "تصبح على خير.".into(), emotion: "calm".into(), camera: "pull-out".into(), gesture: "low".into(), darkness: 0.86, card: "تصبح على خير".into(), highlight: vec!["على".into(), "خير".into()], svg_scene: None },
     ];
     Project {
         schema_version: 1,
@@ -249,7 +256,7 @@ impl Scene {
         Scene {
             id: "test".into(), duration: 1.0, text: String::new(),
             emotion: "serious".into(), camera: "wide".into(), gesture: "hold".into(),
-            darkness: 0.0, card: String::new(), highlight: vec![],
+            darkness: 0.0, card: String::new(), highlight: vec![], svg_scene: None,
         }
     }
 }

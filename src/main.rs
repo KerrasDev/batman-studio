@@ -71,7 +71,7 @@ fn main() {
             std::fs::create_dir_all(&dir).expect("create dir");
             for i in 0..n {
                 let t = t0 + (t1 - t0) * (i as f64) / ((n - 1).max(1) as f64);
-                let out = format!("{}/f{:02}_t{:.2}.png", dir, i, t);
+                let out = format!("{:}/f{:02}_t{:.2}.png", dir, i, t);
                 render_to_png(&ctx, &font, &speech, t, Path::new(&out));
             }
             println!("wrote {} frames to {}", n, dir);
@@ -110,7 +110,7 @@ fn main() {
                 let pct = if total > 0 { done as f64 / total as f64 * 100.0 } else { 0.0 };
                 eprint!("\rrendering: {:>5.1}% ({}/{})", pct, done, total);
             };
-            match export::pipeline::export_video(&project, &font, audio, Path::new(&out), None, &progress) {
+            match export::pipeline::export_video(&project, &font, audio, Path::new(&out), None, None, &progress) {
                 Ok(stats) => {
                     eprintln!();
                     println!(

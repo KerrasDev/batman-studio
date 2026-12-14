@@ -67,7 +67,6 @@ pub fn resolve_asset(project_dir: &Path, relative: &str) -> Result<PathBuf, Stri
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::project::model::default_project;
 
     fn tmp(tag: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("batman-mgr-{}-{}", tag, std::process::id()));

@@ -36,6 +36,7 @@ pub fn export_video(
     audio_wav: Option<&Path>,
     out_mp4: &Path,
     audio_envelope: Option<(Vec<f32>, f64)>, // (env, sample_rate of env at 50 Hz index = t*50)
+    project_dir: Option<&Path>,
     progress: &dyn Fn(u64, u64),
 ) -> Result<ExportStats, String> {
     // Audio: decode + envelope when a WAV is given.
@@ -61,7 +62,18 @@ pub fn export_video(
         &project.scenes, audio_duration,
     );
     let total_frames = timeline.total_frames(project.video.fps);
-    let ctx = RenderContext::new(project, &timeline);
+    let mut ctx = RenderContext::new(project, &timeline);
+    // SVG scene overrides from the project's svgScene fields (Phase S3).
+    // A broken scene file warns on stderr and falls back to the legacy
+    // background for that scene — export never hard-fails on SVG.
+    let (svg_map, svg_errors) =
+        crate::svgscene::loader::load_scene_registry(project, project_dir);
+    for (id, scene) in svg_map {
+        ctx.svg_scenes.insert(id, scene);
+    }
+    for e in &svg_errors {
+        eprintln!("warning: svg scene: {e}");
+    }
 
     // ffmpeg command
     let mut cmd = Command::new("ffmpeg");
@@ -178,7 +190,7 @@ mod tests {
             "assets/fonts/NotoNaskhArabic.ttf",
         )).expect("font");
         let out = std::env::temp_dir().join("batman_test_export.mp4");
-        let stats = export_video(&p, &font, None, &out, None, &|_, _| {}).unwrap();
+        let stats = export_video(&p, &font, None, &out, None, None, &|_, _| {}).unwrap();
         assert_eq!(stats.frames_written, 10); // 1.0 s * 10 fps
         assert!(out.exists());
         assert!(std::fs::metadata(&out).unwrap().len() > 1000);
@@ -192,6 +204,56 @@ mod tests {
         let text = String::from_utf8_lossy(&probe.stdout).to_lowercase();
         assert!(text.contains("h264"), "codec: {}", text);
         assert!(text.contains("1.0"), "duration: {}", text);
+        let _ = std::fs::remove_file(&out);
+    }
+
+    /// Phase S3: export honors the project's svgScene fields. Runs with
+    /// the bundled reference scene (relative to the repo-root cwd that
+    /// `cargo test` uses). ffmpeg-gated like the silent test.
+    #[test]
+    fn export_renders_svg_scenes_from_project() {
+        if which::which("ffmpeg").is_err() {
+            eprintln!("skipping: ffmpeg not found");
+            return;
+        }
+        let mut p = default_project();
+        p.video.fps = 10;
+        p.scenes.truncate(1);
+        p.scenes[0].duration = 0.4;
+        p.scenes[0].svg_scene = Some("assets/scenes/scene01.svg".into());
+
+        let font = FontStore::from_file(std::path::Path::new(
+            "assets/fonts/NotoNaskhArabic.ttf",
+        )).expect("font");
+        let out = std::env::temp_dir().join("batman_test_export_svg.mp4");
+        let stats = export_video(&p, &font, None, &out, None, None, &|_, _| {})
+            .expect("export with svgScene must succeed");
+        assert_eq!(stats.frames_written, 4);
+        let _ = std::fs::remove_file(&out);
+    }
+
+    /// Phase S3: a broken svgScene must not fail the export — the
+    /// affected scene falls back to the legacy background with a
+    /// stderr warning (loader error philosophy).
+    #[test]
+    fn export_survives_broken_svg_scene() {
+        if which::which("ffmpeg").is_err() {
+            eprintln!("skipping: ffmpeg not found");
+            return;
+        }
+        let mut p = default_project();
+        p.video.fps = 10;
+        p.scenes.truncate(1);
+        p.scenes[0].duration = 0.3;
+        p.scenes[0].svg_scene = Some("assets/scenes/does_not_exist.svg".into());
+
+        let font = FontStore::from_file(std::path::Path::new(
+            "assets/fonts/NotoNaskhArabic.ttf",
+        )).expect("font");
+        let out = std::env::temp_dir().join("batman_test_export_svg_bad.mp4");
+        let stats = export_video(&p, &font, None, &out, None, None, &|_, _| {})
+            .expect("broken svgScene must fall back, not fail");
+        assert_eq!(stats.frames_written, 3);
         let _ = std::fs::remove_file(&out);
     }
 }
