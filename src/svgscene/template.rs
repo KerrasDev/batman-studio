@@ -25,6 +25,19 @@ pub struct SceneParams {
 }
 
 impl SceneParams {
+    /// Project-driven parameters for one scene (Phase S3): the same
+    /// substitution contract as file-based scenes, fed from the project
+    /// model instead of test fixtures.
+    pub fn for_scene(project: &crate::project::model::Project, scene: &crate::project::model::Scene) -> Self {
+        SceneParams {
+            scene_id: scene.id.clone(),
+            title: project.meta.title.clone(),
+            subtitle: scene.text.clone(),
+            card: scene.card.clone(),
+            darkness: scene.darkness,
+        }
+    }
+
     /// Ordered (name, value) pairs.
     fn vars(&self) -> Vec<(String, String)> {
         vec![
