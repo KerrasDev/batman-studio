@@ -13,6 +13,24 @@ pub const REQUIRED_VIEWBOX: &str = "0 0 720 1280";
 /// Known `data-animate` values. S1 only parses them (S2 evaluates).
 pub const KNOWN_ANIMATIONS: [&str; 6] = ["none", "fade", "slide-up", "flash", "blink", "pulse"];
 
+/// 1-based source line of every element, indexed by document order
+/// (Phase S3: the GUI error panel shows file:line + message, so
+/// contract errors embed this prefix). roxmltree has no node-position
+/// API, but its tokens' `ElementStart` order matches `descendants()`
+/// element order 1:1, so the two iterators can be zipped by index.
+fn element_lines(src: &str) -> Vec<u32> {
+    use xmlparser::{Token, Tokenizer};
+    Tokenizer::from(src)
+        .filter_map(|t| t.ok())
+        .filter(|t| matches!(t, Token::ElementStart { .. }))
+        .map(|t| {
+            let off = t.span().start();
+            // Row = 1 + number of newlines before the tag opening.
+            1 + src[..off].bytes().filter(|b| *b == b'\n').count() as u32
+        })
+        .collect()
+}
+
 /// Validate the contract of a substituted SVG source.
 ///
 /// Checks, in order of severity:
@@ -41,6 +59,8 @@ pub fn validate(src: &str) -> Result<(), SvgError> {
 
     let mut errors: Vec<String> = Vec::new();
 
+    let lines = element_lines(src);
+
     match root.attribute("viewBox") {
         Some(vb) if vb.split_whitespace().eq(["0", "0", "720", "1280"]) => {}
         Some(vb) => errors.push(format!(
@@ -50,34 +70,34 @@ pub fn validate(src: &str) -> Result<(), SvgError> {
         None => errors.push(format!("missing viewBox=\"{}\"", REQUIRED_VIEWBOX)),
     }
 
-    for node in doc.descendants() {
-        if !node.is_element() {
-            continue;
-        }
+    // Single element walk in document order, zipped with the line map.
+    for (i, node) in doc.descendants().filter(|n| n.is_element()).enumerate() {
+        let line = lines.get(i).copied().unwrap_or(0);
         let tag = node.tag_name().name();
         if tag == "text" || tag == "textPath" || tag == "tspan" {
             errors.push(format!(
-                "<{}> is not allowed in scene SVGs (Arabic text must go through the shaped subtitle pipeline)",
+                "line {}: <{}> is not allowed in scene SVGs (Arabic text must go through the shaped subtitle pipeline)",
+                line,
                 tag
             ));
         }
-    }
-
-    for node in doc.root_element().children().filter(|n| n.is_element()) {
-        let tag = node.tag_name().name();
-        if tag != "g" && tag != "defs" {
+        // Direct child of <svg>: the per-layer metadata must map 1:1
+        // onto the usvg tree children (Phase S2 composites per <g>).
+        if node.parent_element().map_or(false, |p| p == root) && tag != "g" && tag != "defs" {
             errors.push(format!(
-                "top-level <{}> is not allowed: every top-level element must be a <g data-layer=...> (defs is fine)",
+                "line {}: top-level <{}> is not allowed: every top-level element must be a <g data-layer=...> (defs is fine)",
+                line,
                 tag
             ));
         }
-    }
-
-    for node in doc.descendants().filter(|n| n.is_element() && n.tag_name().name() == "g") {
+        if tag != "g" {
+            continue;
+        }
         if let Some(layer) = node.attribute("data-layer") {
             if LayerSlot::parse(layer).is_none() {
                 errors.push(format!(
-                    "unknown data-layer \"{}\" (expected background|mid|fx)",
+                    "line {}: unknown data-layer \"{}\" (expected background|mid|fx)",
+                    line,
                     layer
                 ));
             }
@@ -85,7 +105,8 @@ pub fn validate(src: &str) -> Result<(), SvgError> {
         if let Some(anim) = node.attribute("data-animate") {
             if !KNOWN_ANIMATIONS.contains(&anim) {
                 errors.push(format!(
-                    "unknown data-animate \"{}\" (expected one of: {})",
+                    "line {}: unknown data-animate \"{}\" (expected one of: {})",
+                    line,
                     anim,
                     KNOWN_ANIMATIONS.join(", ")
                 ));
@@ -95,7 +116,12 @@ pub fn validate(src: &str) -> Result<(), SvgError> {
             if let Some(v) = node.attribute(attr) {
                 match v.parse::<f64>() {
                     Ok(secs) if secs >= 0.0 => {}
-                    _ => errors.push(format!("{} must be a non-negative number, found \"{}\"", attr, v)),
+                    _ => errors.push(format!(
+                        "line {}: {} must be a non-negative number, found \"{}\"",
+                        line,
+                        attr,
+                        v
+                    )),
                 }
             }
         }
@@ -195,6 +221,20 @@ mod tests {
         assert!(e.contains("data-layer \"sky\""), "got: {}", e);
         assert!(e.contains("data-animate \"explode\""), "got: {}", e);
         assert!(e.contains("data-in"), "got: {}", e);
+    }
+
+    #[test]
+    fn contract_errors_carry_line_numbers() {
+        // Phase S3: the error panel shows file:line + message.
+        let src = r##"<svg xmlns="x" viewBox="0 0 720 1280">
+            <g data-layer="sky"> </g>
+        </svg>"##;
+        let e = validate(src).unwrap_err().to_string();
+        assert!(e.contains("line 2"), "got: {}", e);
+        let e = validate(r#"<svg xmlns="x" viewBox="0 0 720 1280"><text>x</text></svg>")
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("line 1"), "got: {}", e);
     }
 
     #[test]
