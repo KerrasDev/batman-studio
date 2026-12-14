@@ -82,9 +82,23 @@ pub fn render_frame(
     let w = pixmap.width() as f32;
     let h = pixmap.height() as f32;
 
-    // Background slot: SVG scene override (S1) or procedural Gotham.
+    // Background slot: SVG scene override (S1/S2) or procedural Gotham.
     match ctx.svg_scenes.get(&state.scene.id) {
-        Some(svg) => svg.render(pixmap, None),
+        Some(svg) => {
+            // The SVG layer windows (data-in/data-out) are absolute
+            // seconds on the timeline clock, so pass the active scene's
+            // span. Fallback derives it from the FrameState when the
+            // span lookup misses (defensive; spans always contain the
+            // evaluated scene in practice).
+            let (start, dur) = ctx
+                .timeline
+                .spans
+                .iter()
+                .find(|sp| sp.scene.id == state.scene.id)
+                .map(|sp| (sp.start, sp.dur))
+                .unwrap_or((t - state.local_t * state.scene.duration, state.scene.duration));
+            svg.render_timed(pixmap, t, start, dur);
+        }
         None => background::draw_background(pixmap, ctx, t, font, w, h),
     }
 

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1280" data-layer="background" data-span="scene">
+  <!--
+    scene02 (id "02_world_against", span 5-14 s, darkness 0.35) —
+    "لست وحدك" (you are not alone). Reference scene for Phase S2 of
+    docs/SVG_EDITING_PLAN.md: first animated SVG scene.
+
+    Layers:
+    - background: Gotham night, slightly lighter than scene01 (the
+      scene's darkness drops 0.65 -> 0.35).
+    - fx: the bat-signal as its own layer, `pulse` animated across the
+      whole scene window (data-in/data-out are absolute seconds on the
+      timeline clock). The pulse shares the legacy 4 s cadence, so the
+      glow breathes in time with the character's blink wave.
+  -->
+  <defs>
+    <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1280" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#101828"/>
+      <stop offset="0.55" stop-color="#1e2c47"/>
+      <stop offset="1" stop-color="#10141d"/>
+    </linearGradient>
+    <radialGradient id="signal2" gradientUnits="userSpaceOnUse" cx="520" cy="240" r="260">
+      <stop offset="0" stop-color="#f5c518" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#f5c518" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="haze2" gradientUnits="userSpaceOnUse" cx="360" cy="820" r="420">
+      <stop offset="0" stop-color="#2f3d57" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#2f3d57" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <g data-layer="background" data-span="scene">
+    <rect width="720" height="1280" fill="url(#sky2)"/>
+    <rect width="720" height="1280" fill="url(#haze2)"/>
+
+    <!-- denser star field (scene02, thoughtful mood) -->
+    <g fill="#cdd8ee" opacity="0.5">
+      <circle cx="60"  cy="120" r="1.5"/>
+      <circle cx="180" cy="70"  r="1.2"/>
+      <circle cx="290" cy="160" r="1.8"/>
+      <circle cx="370" cy="90"  r="1.1"/>
+      <circle cx="430" cy="200" r="1.4"/>
+      <circle cx="520" cy="60"  r="1.6"/>
+      <circle cx="610" cy="150" r="1.3"/>
+      <circle cx="672" cy="260" r="1.2"/>
+      <circle cx="110" cy="300" r="1.4"/>
+      <circle cx="250" cy="360" r="1.2"/>
+      <circle cx="475" cy="330" r="1.5"/>
+      <circle cx="655" cy="380" r="1.1"/>
+    </g>
+
+    <!-- skyline: legacy TOWERS rectangles, bottom line y=820 -->
+    <g fill="#0b1019">
+      <rect x="0"   y="420" width="95"  height="400"/>
+      <rect x="90"  y="350" width="80"  height="470"/>
+      <rect x="165" y="440" width="105" height="380"/>
+      <rect x="265" y="310" width="90"  height="510"/>
+      <rect x="350" y="390" width="115" height="430"/>
+      <rect x="460" y="330" width="95"  height="490"/>
+      <rect x="550" y="410" width="170" height="410"/>
+    </g>
+
+    <!-- rooftop antennas -->
+    <g stroke="#0b1019" stroke-width="4" stroke-linecap="round">
+      <line x1="302" y1="310" x2="302" y2="252"/>
+      <line x1="492" y1="330" x2="492" y2="270"/>
+      <line x1="122" y1="350" x2="122" y2="296"/>
+    </g>
+    <circle cx="302" cy="248" r="4" fill="#e05252" opacity="0.9"/>
+    <circle cx="492" cy="266" r="4" fill="#e05252" opacity="0.9"/>
+
+    <!-- lit windows -->
+    <g fill="#f0b429">
+      <g opacity="0.8">
+        <rect x="14"  y="446" width="10" height="16"/> <rect x="34"  y="486" width="10" height="16"/>
+        <rect x="58"  y="526" width="10" height="16"/> <rect x="14"  y="566" width="10" height="16"/>
+        <rect x="104" y="378" width="10" height="16"/> <rect x="124" y="418" width="10" height="16"/>
+        <rect x="104" y="458" width="10" height="16"/> <rect x="180" y="466" width="10" height="16"/>
+        <rect x="206" y="506" width="10" height="16"/> <rect x="232" y="546" width="10" height="16"/>
+        <rect x="282" y="336" width="10" height="16"/> <rect x="306" y="376" width="10" height="16"/>
+        <rect x="282" y="416" width="10" height="16"/> <rect x="330" y="456" width="10" height="16"/>
+        <rect x="366" y="416" width="10" height="16"/> <rect x="392" y="456" width="10" height="16"/>
+        <rect x="418" y="496" width="10" height="16"/> <rect x="476" y="356" width="10" height="16"/>
+        <rect x="500" y="396" width="10" height="16"/> <rect x="524" y="476" width="10" height="16"/>
+        <rect x="566" y="436" width="10" height="16"/> <rect x="596" y="476" width="10" height="16"/>
+        <rect x="630" y="516" width="10" height="16"/> <rect x="660" y="596" width="10" height="16"/>
+      </g>
+      <g opacity="0.45">
+        <rect x="24"  y="506" width="10" height="16"/> <rect x="114" y="538" width="10" height="16"/>
+        <rect x="216" y="426" width="10" height="16"/> <rect x="296" y="456" width="10" height="16"/>
+        <rect x="402" y="376" width="10" height="16"/> <rect x="490" y="516" width="10" height="16"/>
+        <rect x="606" y="396" width="10" height="16"/> <rect x="640" y="636" width="10" height="16"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- bat-signal glow as its own animated layer: pulses 1.0 -> 0.85
+       opacity on the shared 4 s cadence across the whole scene -->
+  <g data-layer="fx" data-animate="pulse" data-in="5" data-out="14">
+    <rect x="260" y="-20" width="520" height="640" fill="url(#signal2)"/>
+    <ellipse cx="520" cy="240" rx="58" ry="40" fill="#f5c518" opacity="0.45"/>
+    <ellipse cx="520" cy="240" rx="58" ry="40" fill="none" stroke="#f5c518" stroke-opacity="0.5" stroke-width="3"/>
+  </g>
+</svg>
