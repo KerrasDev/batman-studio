@@ -37,7 +37,7 @@ pub fn export_video(
     out_mp4: &Path,
     audio_envelope: Option<(Vec<f32>, f64)>, // (env, sample_rate of env at 50 Hz index = t*50)
     project_dir: Option<&Path>,
-    progress: &dyn Fn(u64, u64),
+    progress: &mut dyn FnMut(u64, u64),
 ) -> Result<ExportStats, String> {
     // Audio: decode + envelope when a WAV is given.
     let (speech, audio_duration, envelope_hz) = match audio_wav {
@@ -190,7 +190,7 @@ mod tests {
             "assets/fonts/NotoNaskhArabic.ttf",
         )).expect("font");
         let out = std::env::temp_dir().join("batman_test_export.mp4");
-        let stats = export_video(&p, &font, None, &out, None, None, &|_, _| {}).unwrap();
+        let stats = export_video(&p, &font, None, &out, None, None, &mut |_, _| {}).unwrap();
         assert_eq!(stats.frames_written, 10); // 1.0 s * 10 fps
         assert!(out.exists());
         assert!(std::fs::metadata(&out).unwrap().len() > 1000);
@@ -226,7 +226,7 @@ mod tests {
             "assets/fonts/NotoNaskhArabic.ttf",
         )).expect("font");
         let out = std::env::temp_dir().join("batman_test_export_svg.mp4");
-        let stats = export_video(&p, &font, None, &out, None, None, &|_, _| {})
+        let stats = export_video(&p, &font, None, &out, None, None, &mut |_, _| {})
             .expect("export with svgScene must succeed");
         assert_eq!(stats.frames_written, 4);
         let _ = std::fs::remove_file(&out);
@@ -251,7 +251,7 @@ mod tests {
             "assets/fonts/NotoNaskhArabic.ttf",
         )).expect("font");
         let out = std::env::temp_dir().join("batman_test_export_svg_bad.mp4");
-        let stats = export_video(&p, &font, None, &out, None, None, &|_, _| {})
+        let stats = export_video(&p, &font, None, &out, None, None, &mut |_, _| {})
             .expect("broken svgScene must fall back, not fail");
         assert_eq!(stats.frames_written, 3);
         let _ = std::fs::remove_file(&out);

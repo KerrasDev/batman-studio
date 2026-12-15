@@ -14,10 +14,21 @@ use crate::audio::lipsync::SpeechSource;
 use crate::project::model::Project;
 use crate::renderer::subtitles::FontStore;
 use crate::renderer::{self, RenderContext};
+use crate::svgscene::loader::SceneMap;
 use crate::timeline::timing::Timeline;
 use crate::timeline::transitions::evaluate;
 use std::sync::mpsc::{sync_channel, Receiver, Sender};
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
+
+/// Shared SVG scene registry (Phase S3). The GUI owns it; the preview
+/// worker reads it under the lock for every frame, so a live reload
+/// (watcher swap) reaches playback without respawning the worker.
+pub type SceneRegistry = Arc<RwLock<SceneMap>>;
+
+/// An empty registry (no SVG overrides) — tests and legacy rendering.
+pub fn empty_registry() -> SceneRegistry {
+    Arc::new(RwLock::new(SceneMap::new()))
+}
 
 /// One rendered frame delivered to the UI.
 pub struct RenderedFrame {
@@ -32,8 +43,12 @@ pub fn render_frame_at(
     font: &FontStore,
     speech: &SpeechSource,
     t: f64,
+    scenes: &SceneRegistry,
 ) -> tiny_skia::Pixmap {
-    let rctx = RenderContext::new(project, timeline);
+    let mut rctx = RenderContext::new(project, timeline);
+    for (id, scene) in scenes.read().expect("scene registry").iter() {
+        rctx.svg_scenes.insert(id.clone(), scene.clone());
+    }
     let state = evaluate(t, &rctx.timeline, speech);
     let mut pixmap =
         tiny_skia::Pixmap::new(project.video.width, project.video.height)
@@ -58,6 +73,7 @@ impl PreviewWorker {
         timeline: Timeline,
         font: Arc<FontStore>,
         speech: SpeechSource,
+        scenes: SceneRegistry,
     ) -> Self {
         let (request_tx, request_rx) = std::sync::mpsc::channel::<f64>();
         // Bounded: at most 2 undelivered frames (~7 MB) pile up; the
@@ -77,7 +93,7 @@ impl PreviewWorker {
                     while let Ok(t2) = request_rx.try_recv() {
                         latest = t2;
                     }
-                    let pixmap = render_frame_at(&project, &timeline, &font, &speech, latest);
+                    let pixmap = render_frame_at(&project, &timeline, &font, &speech, latest, &scenes);
                     if frame_tx.send(RenderedFrame { t: latest, pixmap }).is_err() {
                         break; // Receiver gone — shut down.
                     }
@@ -117,7 +133,7 @@ mod tests {
         );
         let project = Arc::new(default_project());
         let timeline = Timeline::from_scenes(&project.scenes, None);
-        PreviewWorker::start(project.clone(), timeline, font, SpeechSource::None)
+        PreviewWorker::start(project.clone(), timeline, font, SpeechSource::None, empty_registry())
     }
 
     /// Request one frame and expect it back, correctly sized and fully
@@ -157,7 +173,7 @@ mod tests {
         .expect("test font");
         let project = default_project();
         let timeline = Timeline::from_scenes(&project.scenes, None);
-        let pm = render_frame_at(&project, &timeline, &font, &SpeechSource::None, 12.0);
+        let pm = render_frame_at(&project, &timeline, &font, &SpeechSource::None, 12.0, &empty_registry());
         assert_eq!(pm.width(), project.video.width);
         assert!(pm.data().chunks_exact(4).any(|p| p[3] > 0));
     }
