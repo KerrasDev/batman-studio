@@ -6,6 +6,7 @@
 //! and export (P6) arrive in later phases.
 
 pub mod app;
+pub mod frames;
 pub mod preview;
 
 pub use app::StudioApp;
