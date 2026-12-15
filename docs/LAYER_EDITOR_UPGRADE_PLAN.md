@@ -208,7 +208,7 @@ code_editor (debounced 200 ms)                stage / layers_panel
    │  • save layer file (atomic tmp+rename)                                   │
    │  • invalidate cache entry → recompose on next frame tick                 │
    │  • visual→code: write transforms back into the layer's SVG source        │
-   └──────────────────────────────────────────────────────────────────────┘
+   └──────────────────────────────────────────────────────────────────────────┘
         │ DiagnosticsReport {file:line}               │
         ▼                                             ▼
    code editor error markers                    stage renders last valid frame
@@ -269,14 +269,14 @@ Both modes live in the same binary and share fonts, rasterization, export plumbi
 
 ## 7. File-level implementation plan (8 phases)
 
-Legend: **[new]** new file · **od]** existing file modified · each phase ends with the listed functional tests green before the next begins.
+Legend: **[new]** new file · **[mod]** existing file modified · each phase ends with the listed functional tests green before the next begins.
 
 ### Phase 1 — Frame data model + independent SVG storage (~2 d)
 - **[new] `src/project/frames.rs`** — `Frame`, `LayerEntry`, `LayerSource`, `BlendMode`; ops: insert/delete/duplicate/reorder layer, insert/duplicate/delete/reorder frame, "new frame from previous" (§8); undo op enum. Unit tests: ops preserve invariants (unique ids, order == z-order), serde camelCase round-trip, "from previous" deep-copies layer entries but **not** file contents (files are copied on save).
 - **[new] `src/project/frames_store.rs`** — read/write the §5.6 layout; atomic save; layer file write; frame rename/reorder on disk; thumbnails dir. Tests: tempdir project round-trip; missing layer file ⇒ warning not error; concurrent-safe save (no partial writes).
-- **od] `src/project/model.rs`** — `editorMode` + frames section in the versioned JSON (v3).
-- **od] `src/project/serializer.rs`, `src/project/manager.rs`** — open/save frame-mode projects.
-- **od] `src/main.rs`** — CLI: `frames create|list|add-layer|set-layer` minimal surface so the model is drivable headless (S4 pattern).
+- **[mod] `src/project/model.rs`** — `editorMode` + frames section in the versioned JSON (v3).
+- **[mod] `src/project/serializer.rs`, `src/project/manager.rs`** — open/save frame-mode projects.
+- **[mod] `src/main.rs`** — CLI: `frames create|list|add-layer|set-layer` minimal surface so the model is drivable headless (S4 pattern).
 - **Tests:** round-trip golden of a 3-frame/5-layer fixture project; old projects (no `frames` key) open unchanged.
 
 ### Phase 2 — Compositor + layer manager (~3 d)
@@ -284,18 +284,18 @@ Legend: **[new]** new file · **od]** existing file modified · each phase ends 
 - **[new] `src/svgcompose/sanitize.rs`** — strip `<script>`, `on*` attributes, external `href`/`url(#http…)`; tests with malicious fixtures (script payload, `foreignObject`, external image ref).
 - **[new] `src/svgcompose/thumbs.rs`** — thumbnail render + PNG cache keyed by content hash.
 - **[new] `src/ui/layers_panel.rs`** — all 13 operations of spec §4; drag-and-drop reorder; per-layer thumbnails; selection highlight.
-- **od] `src/ui/app.rs`** — right side panel + `EditorEvent` routing; **od] `src/ui/preview.rs`** — stage renders `ComposedFrame`.
-- **od] `src/svgscene/mod.rs`** — factor `compose_layers` helper shared with `render_timed` (no behavior change; existing 114 tests must stay green untouched).
+- **[mod] `src/ui/app.rs`** — right side panel + `EditorEvent` routing; **[mod] `src/ui/preview.rs`** — stage renders `ComposedFrame`.
+- **[mod] `src/svgscene/mod.rs`** — factor `compose_layers` helper shared with `render_timed` (no behavior change; existing 114 tests must stay green untouched).
 - **Tests:** compositor golden — composed pixmap == manual expected layering; incremental test — editing layer N does not re-parse N±1 (assert via parse-count counter); layer ops through the panel update the composed stage; invalid layer keeps last valid preview; sanitize tests.
 
 ### Phase 3 — Per-layer SVG code editor (~2 d)
 - **[new] `src/ui/code_editor.rs`** — `egui_code_editor` based; per-selected-layer buffer; debounced apply; `svgscene::validate` diagnostics → inline gutter markers; search/replace; format (pretty-print via `svgcleaner`-style local rules or minimal indenter — **no new dependency unless approved**).
-- **od] `src/ui/app.rs`** — bottom panel wiring, focus rules (locked layers are read-only).
+- **[mod] `src/ui/app.rs`** — bottom panel wiring, focus rules (locked layers are read-only).
 - **Tests (gui):** type invalid SVG → error shown, preview unchanged, no panic; fix → preview updates; switch layers preserves unsaved-edit prompt.
 
 ### Phase 4 — Bidirectional code ⇄ visual sync (~2–3 d)
 - **[new] `src/svgcompose/rewrite.rs`** — `TransformOps` → minimal source edits (element-precise, preserves formatting elsewhere); auto `data-el` id assignment.
-- **od] `src/ui/preview.rs`** — stage hit-testing against per-layer trees; move/resize/rotate/recolor gestures → ops.
+- **[mod] `src/ui/preview.rs`** — stage hit-testing against per-layer trees; move/resize/rotate/recolor gestures → ops.
 - **Tests:** golden source-rewriting — moving a circle changes exactly the expected attribute bytes; rotate on a group writes `transform` on that group only; code⇄visual round-trip converges (no drift after N edits); undo/redo covers both directions.
 
 ### Phase 5 — Frame timeline + layer timeline (~2 d)
@@ -306,22 +306,22 @@ Legend: **[new]** new file · **od]** existing file modified · each phase ends 
 
 ### Phase 6 — Asset library + reuse strategies (~2 d)
 - **[new] `src/ui/assets_panel.rs`** — asset browsing/import; the three reuse strategies of §7 as explicit actions.
-- **od] `src/project/frames.rs`** — asset link resolution + update rules: asset change ⇒ linked/instance entries re-resolve; independent copies untouched (type-enforced, tested).
-- **od] `src/svgscene/template.rs`** — overrides application (already exists for scene params; generalized).
+- **[mod] `src/project/frames.rs`** — asset link resolution + update rules: asset change ⇒ linked/instance entries re-resolve; independent copies untouched (type-enforced, tested).
+- **[mod] `src/svgscene/template.rs`** — overrides application (already exists for scene params; generalized).
 - **Tests:** linked asset edit propagates to every frame using it; independent copy does NOT; instance override survives asset change; import sanitization.
 
 ### Phase 7 — Playback + onion skinning (~1–2 d)
-- **od] `src/ui/preview.rs`** — frame-stepped playback at project FPS; holds respected.
+- **[mod] `src/ui/preview.rs`** — frame-stepped playback at project FPS; holds respected.
 - **[new] `src/ui/onion.rs`** — optional layer-level onion skin (previous/next frame ghost of the **selected layer** or whole frame, opacity-scaled, behind stage).
 - **Tests:** playback order/duration matches frame list; onion rendering does not affect export; performance smoke (100 frames × 5 layers cached, playback ≥ 30 fps in debug-tolerant CI proxy).
 
 ### Phase 8 — Export, persistence hardening, performance (~2–3 d)
 - **[new] `src/export/frames.rs`** — frame provider → GIF (ffmpeg palettegen), MP4 (existing pipe), PNG sequence, SVG frame sequence; per-layer SVG/PNG export.
-- **od] `src/export/pipeline.rs`** — accept a frame provider alongside the timeline sampler.
-- **od] `src/project/frames_store.rs`** — autosave journal + recovery on open; lazy frame loading (only active frame's files read eagerly).
-- **od] `src/main.rs`** — CLI: `frames render <frame> -o`, `frames export --project`, `layer check <file…>` (validator front door for CI).
-- **od] `.github/workflows/ci.yml`, `Cargo.toml`** — CI: `layer check` gate on bundled fixtures + composed-frame snapshot artifact; deb ships bundled frame-mode example project.
-- **[new] `docs/frame-editor.md`, od] `README.md`** — authoring/storage contract, mirroring the svg-scenes doc.
+- **[mod] `src/export/pipeline.rs`** — accept a frame provider alongside the timeline sampler.
+- **[mod] `src/project/frames_store.rs`** — autosave journal + recovery on open; lazy frame loading (only active frame's files read eagerly).
+- **[mod] `src/main.rs`** — CLI: `frames render <frame> -o`, `frames export --project`, `layer check <file…>` (validator front door for CI).
+- **[mod] `.github/workflows/ci.yml`, `Cargo.toml`** — CI: `layer check` gate on bundled fixtures + composed-frame snapshot artifact; deb ships bundled frame-mode example project.
+- **[new] `docs/frame-editor.md`, [mod] `README.md`** — authoring/storage contract, mirroring the svg-scenes doc.
 - **Tests:** export golden — MP4 frame N == compositor pixmap N; GIF/sequence smoke; kill -9 during save ⇒ recovery restores last consistent state; lazy-load benchmark.
 
 **Estimated total: ~16–20 working days**, phase-gated, each phase independently mergeable (the S-phase plan's proven sequencing style).
