@@ -782,7 +782,7 @@ impl StudioApp {
                     ui.separator();
                     ui.label(RichText::new("DIAGNOSTICS").weak().small());
                     for d in diagnostics {
-                        ui.label(RichText::new(format!("{d}")).color(Color32::from_rgb(0xe0, 0x6c, 0x5a)).small());
+                        ui.label(RichText::new(format!("{d}")).color(Color32::from_rgb(0xe0, 0x6c, 0x75)).small());
                     }
                 }
             });
