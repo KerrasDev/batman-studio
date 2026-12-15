@@ -567,18 +567,18 @@ impl StudioApp {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("FRAMES").strong().color(COL_TEXT));
                 ui.separator();
-                if ui.button("◀").clicked() && frame_no > 1 {
+                if ui.button("\u{25c0}").clicked() && frame_no > 1 {
                     self.frames.as_mut().unwrap().goto_frame(frame_no - 2);
                 }
                 ui.label(RichText::new(format!("{/}", frame_no, count)).color(COL_TEXT));
-                if ui.button("▶").clicked() && frame_no < count {
+                if ui.button("\u{25b6}").clicked() && frame_no < count {
                     self.frames.as_mut().unwrap().goto_frame(frame_no);
                 }
                 if ui.button("+ frame").clicked() {
                     let r = self.frames.as_mut().unwrap().add_frame();
                     if let Err(e) = r { self.set_status(format!("add frame: {e}")); }
                 }
-                if ui.button("🗑 frame").clicked() {
+                if ui.button("\u{1f5d1} frame").clicked() {
                     let r = self.frames.as_mut().unwrap().delete_frame();
                     if let Err(e) = r { self.set_status(format!("delete frame: {e}")); }
                 }
@@ -602,7 +602,7 @@ impl StudioApp {
         });
     }
 
-    /// The layer manager (spec §4) as the right side panel: every
+    /// The layer manager (spec \u00a74) as the right side panel: every
     /// operation acts on the shared [`FrameEditor`] state.
     pub(crate) fn frames_layers_panel(&mut self, ui: &mut Ui) {
         // Layers of the current frame, cloned so the UI loop cannot
@@ -642,7 +642,7 @@ impl StudioApp {
                             } {
                                 ui.add(egui::Image::from_texture(&tex)).on_hover_text(layer.id.clone());
                             }
-                            if ui.small_button(if layer.visible { "◉" } else { "○" }).clicked() {
+                            if ui.small_button(if layer.visible { "\u{25c9}" } else { "\u{25cb}" }).clicked() {
                                 self.frames.as_mut().unwrap().toggle_visible(m);
                             }
                             if ui.small_button(if layer.locked { "L" } else { "u" }).clicked() {
@@ -654,7 +654,7 @@ impl StudioApp {
                                 ui.ctx().data_mut(|d| d.insert_temp(drag_id, m));
                             }
                             let name_label = if layer.locked {
-                                RichText::new(format!("🔒 {}", layer.name))
+                                RichText::new(format!("\u{1f512} {}", layer.name))
                             } else {
                                 RichText::new(&layer.name)
                             };
@@ -670,7 +670,7 @@ impl StudioApp {
                                     ops_log.push(format!("duplicate: {e}"));
                                 }
                             }
-                            if ui.small_button("✕").clicked() {
+                            if ui.small_button("\u{2715}").clicked() {
                                 if let Err(e) = self.frames.as_mut().unwrap().delete_layer(m) {
                                     ops_log.push(format!("delete: {e}"));
                                 }
@@ -722,15 +722,15 @@ impl StudioApp {
                 ui.separator();
                 ui.horizontal(|ui| {
                     let mut name = new_layer_name.clone();
-                    ui.add(egui::TextEdit::singleline(&mut name).hint_text("new layer name…").desired_width(150.0));
+                    ui.add(egui::TextEdit::singleline(&mut name).hint_text("new layer name\u{2026}").desired_width(150.0));
                     new_name_after = name.clone();
-                    if ui.button("＋ layer").clicked() {
+                    if ui.button("\u{ff0b} layer").clicked() {
                         match self.frames.as_mut().unwrap().add_layer(name.trim()) {
                             Ok(()) => clear_name = true,
                             Err(e) => ops_log.push(format!("add: {e}")),
                         }
                     }
-                    if ui.button("↑ import").clicked() {
+                    if ui.button("\u{2191} import").clicked() {
                         if let Some(path) = rfd::FileDialog::new().add_filter("SVG", &["svg"]).pick_file() {
                             match self.frames.as_mut().unwrap().import_layer(&path) {
                                 Ok(()) => self.set_status("layer imported".into()),
