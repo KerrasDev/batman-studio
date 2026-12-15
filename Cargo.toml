@@ -76,6 +76,7 @@ assets = [
     ["target/release/batman-studio", "usr/bin/", "755"],
     ["assets/fonts/NotoNaskhArabic.ttf", "usr/share/batman-studio/assets/fonts/", "644"],
     ["assets/fonts/Amiri-Regular.ttf", "usr/share/batman-studio/assets/fonts/", "644"],
+    ["assets/scenes/*.svg", "usr/share/batman-studio/assets/scenes/", "644"],
     ["README.md", "usr/share/doc/batman-studio/README", "644"],
     ["packaging/batman-studio.desktop", "usr/share/applications/", "644"],
 ]
