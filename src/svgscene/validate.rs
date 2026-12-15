@@ -231,7 +231,7 @@ mod tests {
         </svg>"##;
         let e = validate(src).unwrap_err().to_string();
         assert!(e.contains("line 2"), "got: {}", e);
-        let e = validate(r#"<svg xmlns="x" viewBox="0 0 720 1280"><text>x</text></svg>")
+        let e = validate(r#"<svg xmlns="x" viewBox="0 0 720 1280"><text>x</text></svg>"#)
             .unwrap_err()
             .to_string();
         assert!(e.contains("line 1"), "got: {}", e);
