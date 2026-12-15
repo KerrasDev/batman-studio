@@ -570,7 +570,7 @@ impl StudioApp {
                 if ui.button("\u{25c0}").clicked() && frame_no > 1 {
                     self.frames.as_mut().unwrap().goto_frame(frame_no - 2);
                 }
-                ui.label(RichText::new(format!("{/}", frame_no, count)).color(COL_TEXT));
+                ui.label(RichText::new(format!("{}/{}", frame_no, count)).color(COL_TEXT));
                 if ui.button("\u{25b6}").clicked() && frame_no < count {
                     self.frames.as_mut().unwrap().goto_frame(frame_no);
                 }
