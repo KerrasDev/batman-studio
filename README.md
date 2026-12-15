@@ -81,6 +81,15 @@ cargo build --release
 # export with voice audio (drives lipsync + timeline rescale):
 ./target/release/batman-studio export out.mp4 voice.wav
 
+# validate SVG scene files against the authoring contract (CI-ready):
+./target/release/batman-studio svg check assets/scenes/*.svg
+
+# deterministic SVG scene snapshot (edit the SVG, re-render, compare):
+./target/release/batman-studio svg render assets/scenes/scene01.svg 2.5 -o snap.png
+
+# export full video from a project directory (SVG scenes included):
+./target/release/batman-studio export out.mp4 --project My-Batman-Video/
+
 # open the GUI studio shell (P6: editing, playback, open/save, audio, MP4 export):
 cargo run --release --features gui -- gui
 ```
@@ -88,6 +97,17 @@ cargo run --release --features gui -- gui
 The bundled Arabic font is `assets/fonts/NotoNaskhArabic.ttf`
 (downloaded from the Google Fonts repository; Amiri also bundled).
 Run from the crate root so the font resolves.
+
+## SVG scenes — background as an editable file
+
+Every scene's background can be a hand-editable SVG (`assets/scenes/`,
+see [docs/svg-scenes.md](docs/svg-scenes.md) for the authoring
+contract). Set the optional per-scene `svgScene` field in
+`project.json`; the GUI live-reloads edits within ~1 s, `svg check`
+validates with `file:line` diagnostics, and `svg render` produces a
+deterministic snapshot. The `.deb` ships the reference scenes to
+`/usr/share/batman-studio/assets/scenes/`; projects without `svgScene`
+keep the legacy procedural render untouched.
 
 ## Module map
 
@@ -100,7 +120,8 @@ Run from the crate root so the font resolves.
 | `audio/lipsync.rs` | getSpeechOpenness (SpeechSource: None / Envelope) |
 | `renderer/` | drawBackground, drawCharacter, drawCard, drawHands, drawSubtitles, renderFrame |
 | `export/pipeline.rs` | FFmpeg rawvideo pipe → libx264(+AAC) MP4, progress, error capture |
-| `src/main.rs` | CLI (frame / strip / project / export) |
+| `svgscene/` | SVG scene layers: template vars, contract validation, per-frame animation, project loader (Phase S) |
+| `src/main.rs` | CLI (frame / strip / project / export / svg check / svg render) |
 
 ## Export performance
 
