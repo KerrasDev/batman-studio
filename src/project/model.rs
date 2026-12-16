@@ -216,7 +216,7 @@ fn emotions() -> &'static Vec<(&'static str, Emotion)> {
         ("encouraging", Emotion {
             eye_l: EyePreset { open: 0.85, brow: 0.05, arch: 0.0 },
             eye_r: EyePreset { open: 0.85, brow: 0.05, arch: 0.0 },
-            curve: 0.45, teeth: 0.0, look_x: 1.0, look_y: -2.0, head_tilt: 2.0, tear: 0.0,
+            curve: 0.45, teeth: 0.0, look_x: 1.0, look_y: -2.0, head_tilt: -2.0, tear: 0.0,
         }),
         ("calm", Emotion {
             eye_l: EyePreset { open: 0.52, brow: 0.0, arch: 0.2 },
