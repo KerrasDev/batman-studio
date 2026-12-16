@@ -1,0 +1,53 @@
+# CI workflow for batman-studio.
+#
+# NOTE: the GitHub App integration used to author this branch is not
+# allowed to create files under .github/workflows/, so this file ships
+# here instead. To enable CI, move it into place:
+#
+#   mkdir -p .github/workflows
+#   git mv packaging/github-ci.yml .github/workflows/ci.yml
+#   git commit -m "ci: enable build/test/package workflow"
+#
+# Then every push to main and every pull request will run the unit
+# tests (headless + gui feature) and build the .deb, which is attached
+# as a downloadable artifact on the run page.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Build & test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install ffmpeg (required by the export smoke tests)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Unit tests (headless)
+        run: cargo test
+      - name: Unit tests (gui feature)
+        run: cargo test --features gui
+      - name: Release build (headless)
+        run: cargo build --release
+
+  package:
+    name: Package .deb
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install cargo-deb
+        run: cargo install cargo-deb --locked
+      - name: Build .deb (GUI build)
+        run: cargo deb --features gui
+      - name: Upload .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: batman-studio-deb
+          path: target/debian/*.deb
+          if-no-files-found: error

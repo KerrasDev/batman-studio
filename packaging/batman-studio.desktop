@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Batman Studio
+GenericName=Vertical Video Generator
+Comment=Scene-based Arabic vertical video generator with lipsync and MP4 export
+Exec=batman-studio gui
+TryExec=batman-studio
+Terminal=false
+Categories=Graphics;AudioVideo;Video;
+Keywords=video;arabic;lipsync;subtitles;ffmpeg;
+StartupNotify=false

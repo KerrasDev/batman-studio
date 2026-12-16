@@ -13,6 +13,10 @@ use std::fs::File;
 pub struct DecodedAudio {
     pub samples: Vec<f32>,
     pub sample_rate: u32,
+    /// Channel count as reported by the stream. Kept for the planned
+    /// stereo handling (S6); the envelope uses channel 0 only, which
+    /// is why nothing reads this today.
+    #[allow(dead_code)]
     pub channels: usize,
     pub duration_secs: f64,
 }
